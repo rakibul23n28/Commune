@@ -1,61 +1,88 @@
-# Dev Exchange
+# Commune
 
-Dev Exchange is a full-stack community platform for developers. It provides a retro terminal-inspired interface for publishing Markdown posts, discussing solutions, voting on content, reviewing community members, maintaining profiles, and tracking account activity.
+Commune is a full-stack community platform for discovering communities, sharing posts and listings, organizing events, collaborating across communes, selling products, chatting in real time, and managing memberships.
 
-The repository contains a React/Vite frontend and an Express/Prisma backend. The app can run as two local processes or be deployed to Vercel using the included serverless API configuration.
+![Commune](./uploads/LOGO.jpg)
 
 ## Features
 
-- JWT-based registration, login, and logout
-- Markdown post creation and editing with live preview
-- Published posts and private drafts
-- Searchable, paginated public feed
-- Likes, dislikes, view counts, and reputation scores
-- Nested-comment data and comment creation
-- Editable user profiles with bio, specialization, image, location, and social links
-- Peer reviews and reputation history
-- Personal dashboard with posts, views, likes, sessions, and reputation logs
-- RSS feeds for individual authors
-- System statistics and top contributor lists
-- Retro Windows/terminal-style responsive interface
-- Local browser session persistence and bearer-token API authentication
+- Email/password and social authentication, account verification, and JWT-based sessions
+- Public and private communes with admin, moderator, and member roles
+- Commune discovery, search, interests, reviews, and join requests
+- Rich blog posts, dynamic listings, tags, comments, likes, and dislikes
+- Event creation, editing, image uploads, and commune-to-commune event collaborations
+- E-commerce communes with products, a shopping cart, and order history
+- Commune-wide and direct real-time chat powered by Socket.IO
+- Member management and collaboration requests
+- Profile management and user interest preferences
+- Responsive React interface styled with Tailwind CSS
 
-## Technology Stack
+## Tech Stack
 
-### Frontend
+**Frontend**
 
 - React 19
-- React Router 7
-- Vite 6
-- Tailwind CSS 4
-- Radix UI and Lucide React
-- React Markdown with GFM and raw HTML support
-- Recharts, Motion, and React Hook Form
+- React Router
+- Tailwind CSS
+- Axios
+- Socket.IO Client
+- Quill / CKEditor
+- Google and Facebook OAuth components
 
-### Backend
+**Backend**
 
-- Node.js and Express 5
-- TypeScript and `tsx`
-- Prisma 7
-- PostgreSQL with `@prisma/adapter-pg` and `pg`
-- Zod request validation
-- bcrypt password hashing
-- JSON Web Tokens
-- `useragent` session parsing
+- Node.js
+- Express
+- Vite Express
+- MySQL 2
+- JWT
+- bcrypt
+- Nodemailer
+- Multer
+- Socket.IO
+
+**Development**
+
+- Vite
+- Nodemon
+- PostCSS
+
+## Project Structure
+
+```text
+commune/
+├── src/
+│   ├── client/
+│   │   ├── components/       # Shared UI and layout components
+│   │   ├── context/          # Authentication, membership, and chat state
+│   │   ├── pages/            # Application pages and routes
+│   │   └── utils/            # Route guards and client helpers
+│   └── server/
+│       ├── config/           # MySQL and Socket.IO configuration
+│       ├── controllers/      # Request and business logic
+│       ├── middleware/       # Authentication middleware
+│       └── routes/           # Express API route definitions
+├── uploads/                  # Locally stored uploaded media
+├── project.sql               # MySQL database schema
+├── package.json
+├── tailwind.config.js
+└── vite.config.js
+```
 
 ## Prerequisites
 
-- Node.js 18 or newer
+- Node.js 18 or later
 - npm
-- A PostgreSQL database
-- Git, if cloning the repository
+- MySQL 8 or compatible MariaDB server
+- A Gmail account or another SMTP provider for account verification emails
+- Google and Facebook OAuth applications if social login is used
 
-## Getting Started
+## Installation
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/rakibul23n28/Commune.git
+git clone <repository-url>
 cd Commune
 ```
 
@@ -65,219 +92,154 @@ cd Commune
 npm install
 ```
 
-The `postinstall` script generates the Prisma client automatically.
+### 3. Create the MySQL database
 
-### 3. Configure PostgreSQL
+Start MySQL, then create a database:
 
-Create a PostgreSQL database and add a connection string to `.env` at the repository root:
+```sql
+CREATE DATABASE commune;
+```
 
-```dotenv
-DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DATABASE?schema=public"
-JWT_SECRET="replace-with-a-long-random-secret"
+Import the supplied schema:
+
+```bash
+mysql -u root -p commune < project.sql
+```
+
+On Windows PowerShell, use the MySQL executable directly if shell input redirection is not available:
+
+```powershell
+mysql --user=root --password commune --execute="source project.sql"
+```
+
+The schema creates the users, communes, membership, posts, comments, reactions, events, collaborations, chat, products, cart, order, and review tables.
+
+### 4. Configure environment variables
+
+Create a `.env` file in the project root:
+
+```env
+# Server
 PORT=5000
-NODE_ENV=development
+HOST=0.0.0.0
+
+# MySQL
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+DB_NAME=commune
+
+# Authentication
+JWT_SECRET=replace_with_a_long_random_secret
+
+# Account verification email
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_EMAIL=your_email@example.com
+SMTP_PASSWORD=your_smtp_app_password
+EMAIL_USER=your_email@example.com
+CLIENT_URL=http://localhost:5000
 ```
 
-For a frontend served by Vite on port 5173, optionally create `.env.local`:
+Environment variable reference:
 
-```dotenv
-VITE_API_BASE_URL="http://localhost:5000/api"
-```
+| Variable | Description |
+| --- | --- |
+| `PORT` | Express and Vite Express server port; defaults to `5000` |
+| `HOST` | Server bind address; defaults to `0.0.0.0` |
+| `DB_HOST` | MySQL host; defaults to `localhost` |
+| `DB_USER` | MySQL user; defaults to `root` |
+| `DB_PASSWORD` | MySQL password; defaults to `password` |
+| `DB_NAME` | MySQL database name; defaults to `testdb` |
+| `JWT_SECRET` | Secret used to sign authentication and verification JWTs |
+| `SMTP_HOST` | SMTP server hostname |
+| `SMTP_PORT` | SMTP server port |
+| `SMTP_EMAIL` | SMTP account username |
+| `SMTP_PASSWORD` | SMTP account password or app password |
+| `EMAIL_USER` | Sender address for verification email |
+| `CLIENT_URL` | Public application URL used in verification links |
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | PostgreSQL connection used by Prisma and the server. |
-| `JWT_SECRET` | Yes in production | Signs and verifies login JWTs. Keep it private. |
-| `PORT` | No | Express port; defaults to `5000`. |
-| `NODE_ENV` | No | Controls CORS, secure cookies, and Prisma logging. |
-| `VITE_API_BASE_URL` | No | Frontend API prefix; defaults to `/api`. |
+### 5. Configure OAuth providers
 
-### 4. Generate and migrate the database
+Google and Facebook OAuth client IDs are currently defined in the login and registration pages. Replace the existing app IDs in:
 
-```bash
-npm run prisma:generate
-npm run prisma:migrate
-```
+- `src/client/pages/Login.jsx`
+- `src/client/pages/Register.jsx`
 
-Existing SQL migrations are in `prisma/migrations`.
+Add the application callback/origin URLs in the respective provider consoles. Keep real credentials outside source control by moving the IDs to environment variables before deploying.
 
-### 5. Start the backend
+## Running the Application
 
-For local development with automatic restarts:
-
-```bash
-npm run server
-```
-
-The API listens on `http://localhost:5000` by default.
-
-To run it once without nodemon:
-
-```bash
-npm start
-```
-
-### 6. Start the frontend
-
-In a second terminal:
+Start the combined Express and Vite development server:
 
 ```bash
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open:
 
-## Scripts
-
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the Vite development server. |
-| `npm run server` | Start Express with nodemon and `tsx`. |
-| `npm start` | Start Express once with `tsx`. |
-| `npm run build` | Generate Prisma and build the frontend. |
-| `npm run prisma:generate` | Generate the Prisma client. |
-| `npm run prisma:migrate` | Create or apply a development migration. |
-| `npm run prisma:studio` | Open Prisma Studio. |
-
-## Application Routes
-
-| Route | Description | Access |
-| --- | --- | --- |
-| `/` | Searchable, paginated public archive | Public |
-| `/post/:id` | Post content, voting, and comments | Public |
-| `/new` | Markdown post editor | Requires login |
-| `/edit/:id` | Edit an existing post | Editor checks the active user |
-| `/profile/:id` | Public profile, posts, and reviews | Public |
-| `/profile/rss/:id` | RSS feed for a profile | Public |
-| `/dashboard` | Personal posts and account activity | Requires login |
-| `/login` | Login | Public-only route |
-| `/signup` | Registration | Public-only route |
-
-Unknown application paths render a terminal-style 404 page.
-
-## API Overview
-
-Express routes are mounted beneath `/api`.
-
-| Area | Endpoints |
-| --- | --- |
-| Authentication | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout` |
-| Posts | `GET /api/posts`, `GET /api/posts/:id`, `GET /api/posts/user/:id`, `POST /api/posts`, `PATCH /api/posts/:id`, `DELETE /api/posts/:id` |
-| Post engagement | `POST /api/posts/:id/vote`, `GET /api/posts/:id/vote-status`, `PATCH /api/posts/:id/view` |
-| Comments | `GET /api/posts/:postId/comments`, `POST /api/posts/:postId/comments` |
-| Profiles | `GET /api/profile/:id`, `GET /api/profile/me`, `GET /api/profile/info/:id`, `PUT /api/profile/info/:id`, `PATCH /api/profile/:id`, `GET /api/profile/:id/reviews`, `POST /api/profile/:id/reviews` |
-| Dashboard data | `GET /api/sessions/:userId`, `GET /api/reputation/:userId` |
-| System | `GET /api/system/stats`, `GET /api/system/contributors`, `GET /api/stats` |
-| RSS | `GET /api/rss/:userId` |
-
-Protected API routes expect a bearer JWT:
-
-```http
-Authorization: Bearer <jwt-token>
+```text
+http://localhost:5000
 ```
 
-Login also sets an HttpOnly cookie. The current authentication middleware reads the bearer token from the Authorization header.
-
-## Database Models
-
-The Prisma schema includes:
-
-- `User` — credentials, profile fields, reputation, and relationships
-- `ProfileInfo` — location and social/profile links
-- `Post` — title, Markdown content, tags, status, views, and author
-- `Comment` — post comments and nested replies
-- `PostVote` — one like/dislike vote per user and post
-- `ReputationLog` — score changes and reasons
-- `Review` — ratings and comments from one user to another
-- `Session` — recent IP, browser, and operating system details
-- `SystemStats` — cached system totals
-
-Enums:
-
-- `PostStatus`: `PUBLISHED`, `DRAFT`
-- `VoteType`: `LIKE`, `DISLIKE`
-
-Open the database browser with:
-
-```bash
-npm run prisma:studio
-```
+Vite proxies `/api` requests to the same Express server, and Socket.IO runs on the HTTP server created for the application.
 
 ## Production Build
 
-Generate Prisma and create the frontend bundle:
+Build the React client and start the production server:
 
 ```bash
 npm run build
+npm start
 ```
 
-Vite writes the production files to `dist`.
+Set `PORT`, `HOST`, database credentials, SMTP settings, and `JWT_SECRET` in the production environment.
 
-## Vercel Deployment
+## API Overview
 
-The repository includes `vercel.json` and `api/index.ts` for serverless deployment.
+The Express API is grouped under the following prefixes:
 
-Configure these environment variables:
+| Prefix | Purpose |
+| --- | --- |
+| `/api/auth` | Registration, login, logout, verification, and token validation |
+| `/api/user` | Profiles, interests, and user commune information |
+| `/api/commune` | Commune CRUD, membership, posts, listings, events, products, reviews, and search |
+| `/api/post` | Comments and reactions |
+| `/api/collaboration` | Post and event collaboration requests |
+| `/api/chat` | Commune/direct chat history and message endpoints |
+| `/api/cart` | Cart and order operations |
+| `/api/upload-image` | Rich-text image uploads |
+| `/api/products` | Cross-commune product discovery |
+| `/api/search` | Global commune and content search |
 
-```dotenv
-DATABASE_URL="your-production-postgresql-connection-string"
-JWT_SECRET="your-production-random-secret"
-NODE_ENV="production"
-VITE_API_BASE_URL="/api"
-```
+Uploaded files are stored locally in `uploads/` by Multer and are organized by profile, commune, event, product, and post/editor image.
 
-The Vercel rewrites:
+## Database Overview
 
-- `/api/*` to the Express serverless handler
-- Other paths to `index.html`, allowing React Router browser routes to work
+The primary entities in `project.sql` include:
 
-## Project Structure
+- `users` and `user_interests`
+- `communes` and `commune_memberships`
+- `posts`, `post_attributes`, `comments`, and `reactions`
+- `events` and commune collaborations
+- `chats`, `messages`, and individual chat messages
+- `products`, `cart`, `orders`, and `order_items`
+- `commune_reviews`
 
-```text
-api/
-  index.ts                 Vercel serverless Express entry point
-server/
-  server.ts                Express application and local listener
-  routes/                  API route definitions
-  controllers/             Endpoint request handlers
-  middleware/              JWT authentication
-  lib/                     Prisma and PostgreSQL setup
-prisma/
-  schema.prisma            Database models and enums
-  migrations/              Migration history
-src/
-  main.tsx                 React entry point
-  app/                     Router, app shell, auth context, application pages
-  components/              Layout and reusable UI components
-  lib/                     Frontend API helper
-  pages/                   Public and profile pages
-  styles/                  Tailwind and application styles
-share-types/               Shared TypeScript types
-public/                    Static images and assets
-```
+Foreign keys use cascading deletes for dependent commune, post, membership, and chat records.
 
-## Development Notes
+## Available Scripts
 
-- The frontend defaults to relative API calls at `/api`, which works with the Vercel rewrite.
-- For split local development, set `VITE_API_BASE_URL=http://localhost:5000/api`.
-- In development, CORS permits `http://localhost:5173`.
-- The server retains at most five recent session records per user.
-- A unique user/post vote record prevents multiple votes per user on a post.
-- The RSS endpoint returns published posts only.
-- Set `JWT_SECRET` explicitly in production; local development fallbacks exist in source.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the server with Nodemon and Vite development integration |
+| `npm run build` | Create the Vite production build |
+| `npm start` | Start the application in production mode |
 
-## Testing
+## Troubleshooting
 
-This repository does not currently include an automated test suite or test script. Validate changes with:
-
-```bash
-npm run build
-npm run prisma:generate
-```
-
-When API behavior changes, also test affected routes through the running app or an HTTP client such as curl or Postman.
-
-## Acknowledgments
-
-- UI components are derived from shadcn/ui and used under the MIT license.
-- Static imagery attribution is documented in [ATTRIBUTIONS.md](ATTRIBUTIONS.md).
+- **Database connection exits on startup:** verify MySQL is running and the `DB_*` values match the database created from `project.sql`.
+- **Verification emails are not sent:** use a valid SMTP provider and an app password if the provider requires it.
+- **Social login fails:** replace the development OAuth IDs with your own application IDs and configure the allowed origins.
+- **Socket connections fail:** keep `localhost:5000` aligned with `PORT`, or update the Socket.IO URLs in `src/client/context/ChatContext.jsx` and `src/client/pages/ChatPage.jsx`.
+- **Uploaded images are missing:** ensure the server has write access to `uploads/` and preserve the upload subdirectories used by the application.
